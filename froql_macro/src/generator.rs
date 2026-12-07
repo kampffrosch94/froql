@@ -218,11 +218,6 @@ pub fn compute_var_infos(
         // relation from
         dedup.clear();
         for (ty, _, other) in relations.iter().filter(|(_, id, _)| id == var) {
-            if dedup.contains(&ty) {
-                continue;
-            }
-            dedup.insert(ty);
-
             info.related_with.insert((ty.clone(), *other), index);
             index += 1;
             info.component_range.end += 1;
@@ -230,10 +225,6 @@ pub fn compute_var_infos(
         // relation to
         dedup.clear();
         for (ty, other, _) in relations.iter().filter(|(_, _, id)| id == var) {
-            if dedup.contains(&ty) {
-                continue;
-            }
-            dedup.insert(ty);
             info.related_with.insert((ty.clone(), *other), index);
             index += 1;
             info.component_range.end += 1;
@@ -286,11 +277,6 @@ pub fn generate_archetype_sets(
         // relation from
         dedup.clear();
         for (ty, _, _) in relations.iter().filter(|(_, id, _)| id == var) {
-            if dedup.contains(&ty) {
-                continue;
-            }
-            dedup.insert(ty);
-
             write!(
                 result,
                 "\n    bk.get_component_id_unchecked(::std::any::TypeId::of::<::froql::relation::Relation<{ty}>>()),"
@@ -301,11 +287,6 @@ pub fn generate_archetype_sets(
         // relation to
         dedup.clear();
         for (ty, _, _) in relations.iter().filter(|(_, _, id)| id == var) {
-            if dedup.contains(&ty) {
-                continue;
-            }
-            dedup.insert(ty);
-
             result.push_str("\n    ");
             write!(
                 result,
@@ -815,6 +796,33 @@ mod test {
             Accessor::Component("Unit".to_string(), 1),
             Accessor::ComponentMut("Health".to_string(), 0),
         ];
+
+        let result = Generator {
+            vars,
+            components,
+            relations,
+            accessors,
+            opt_components,
+            unequals,
+            ..Default::default()
+        }
+        .generate("world");
+
+        insta::assert_snapshot!(result);
+    }
+
+    #[test]
+    fn test_generate_double_relation() {
+        let components = vec![
+            ("Name".into(), 0),
+            ("OnFire".into(), 0),
+            ("Forest".into(), 2),
+        ];
+        let relations = vec![("OnPos".into(), 0, 1), ("OnPos".into(), 2, 1)];
+        let vars = vec![0, 1, 2];
+        let opt_components = vec![];
+        let unequals = vec![(0, 2)];
+        let accessors = vec![Accessor::Component("Name".to_string(), 0)];
 
         let result = Generator {
             vars,

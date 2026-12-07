@@ -232,6 +232,12 @@ impl<'a> JoinOrderComputer<'a> {
             };
             if let Some(join) = next_join {
                 let reversed = self.available.iter().any(|avail| *avail == join.2);
+                if !reversed {
+                    debug_assert!(
+                        self.available.iter().any(|avail| *avail == join.1),
+                        "Internal Error: Joining with var that isn't available yet."
+                    )
+                }
                 let old_var = if reversed { join.2 } else { join.1 };
                 let new_var = if reversed { join.1 } else { join.2 };
                 let old_info = &mut self.infos[old_var as usize];
